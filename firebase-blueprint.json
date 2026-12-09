@@ -1,0 +1,376 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Email address of the user."
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 25000,
+          "description": "Avatar URL or compact compressed data URI."
+        },
+        "birthDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "description": "User birth date (YYYY-MM-DD)."
+        },
+        "age": {
+          "type": "integer",
+          "description": "User age in years."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "User profile bio / divination style description."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "createdAt", "updatedAt"]
+    },
+    "TarotReading": {
+      "title": "TarotReading",
+      "description": "A saved spiritual card reading session belonging to a user account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "deckType": {
+          "type": "string",
+          "enum": ["tarot", "lenormand", "playing_cards", "oracle", "sakura", "custom"],
+          "description": "Divination deck type used for the reading."
+        },
+        "deckName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Human-readable name of the spiritual deck used."
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "User question or context description before drawing cards."
+        },
+        "spreadName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Name of the custom or preset spread."
+        },
+        "additionRule": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200,
+          "description": "Optional card combination or synthesis rule."
+        },
+        "shuffleMethod": {
+          "type": "string",
+          "enum": ["three_piles", "rectangle", "arc"],
+          "description": "The manual shuffle/spread method used."
+        },
+        "allowReversed": {
+          "type": "boolean",
+          "description": "Whether reversed card orientations were enabled."
+        },
+        "directionReading": {
+          "type": "boolean",
+          "description": "Whether directional reading (Lenormand only) was enabled."
+        },
+        "positions": {
+          "type": "array",
+          "description": "Picked cards mapped to spread positions (1..12)."
+        },
+        "interpretation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20000,
+          "description": "Generated interpretation text."
+        },
+        "extendedInterpretation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20000,
+          "description": "Optional extended interpretation grounded in user library files."
+        },
+        "extendedSourceTitles": {
+          "type": "array",
+          "description": "Titles of library documents referenced in the extended interpretation."
+        },
+        "personalNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 5000,
+          "description": "User reflection notes after picking."
+        },
+        "followUps": {
+          "type": "array",
+          "description": "Interactive follow-up Q&A messages (0..20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "question",
+        "spreadName",
+        "additionRule",
+        "shuffleMethod",
+        "allowReversed",
+        "positions",
+        "interpretation",
+        "personalNotes",
+        "followUps",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpreadTemplate": {
+      "title": "SpreadTemplate",
+      "description": "User-saved custom spread layout template.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "additionRule": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "positions": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "description", "additionRule", "positions", "createdAt", "updatedAt"]
+    },
+    "CustomDeck": {
+      "title": "CustomDeck",
+      "description": "User-imported custom spiritual card deck.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "rulesSummary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "cards": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "description", "rulesSummary", "cards", "createdAt", "updatedAt"]
+    },
+    "CardSupplement": {
+      "title": "CardSupplement",
+      "description": "Optional user-supplied guidebook meaning supplement for a specific card.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deckId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "cardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "supplementalMeaning": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 25000,
+          "description": "Optional user-supplied image URL or compact compressed data URI for this card."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "deckId", "cardId", "supplementalMeaning", "createdAt", "updatedAt"]
+    },
+    "KnowledgeDocument": {
+      "title": "KnowledgeDocument",
+      "description": "User-uploaded spiritual knowledge file tagged by deck type.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "fileType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "deckTags": {
+          "type": "array",
+          "description": "Deck types tagged for this file (tarot, playing_cards, lenormand, sakura, custom)."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40000
+        },
+        "charCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "title", "fileName", "fileType", "deckTags", "summary", "content", "charCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents restricted to the owning user."
+    },
+    "/readings/{readingId}": {
+      "schema": { "$ref": "#/entities/TarotReading" },
+      "description": "Saved spiritual reading history per user account."
+    },
+    "/spreadTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/SpreadTemplate" },
+      "description": "Saved custom spread templates per user account."
+    },
+    "/customDecks/{deckId}": {
+      "schema": { "$ref": "#/entities/CustomDeck" },
+      "description": "User-imported custom spiritual card decks."
+    },
+    "/cardSupplements/{supplementId}": {
+      "schema": { "$ref": "#/entities/CardSupplement" },
+      "description": "User-entered optional guidebook meanings per card."
+    },
+    "/knowledgeDocs/{docId}": {
+      "schema": { "$ref": "#/entities/KnowledgeDocument" },
+      "description": "User-uploaded divination knowledge documents tagged by deck type."
+    }
+  }
+}

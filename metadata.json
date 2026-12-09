@@ -1,0 +1,8 @@
+{
+  "name": "Arcana Studio — Trải Bài Tarot",
+  "description": "Không gian trải bài Tarot tương tác với 3 kiểu xào bài thủ công, tùy biến vị trí trải bài, cách ghép bài nâng cao và lưu lịch sử theo tài khoản.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

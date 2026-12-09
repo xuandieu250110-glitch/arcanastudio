@@ -1,0 +1,312 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // UserProfile validation blueprint
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'birthDate', 'age', 'bio', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && data.photoURL is string && data.photoURL.size() <= 25000
+        && (!('birthDate' in data) || (data.birthDate is string && data.birthDate.size() <= 20))
+        && (!('age' in data) || (data.age == null || (data.age is int && data.age >= 0 && data.age <= 150)))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // TarotReading validation blueprint
+    function isValidReading(data) {
+      return data.keys().hasAll([
+        'uid', 'question', 'spreadName', 'additionRule', 'shuffleMethod',
+        'allowReversed', 'positions', 'interpretation', 'personalNotes',
+        'followUps', 'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'uid', 'deckType', 'deckName', 'question', 'spreadName', 'additionRule', 'shuffleMethod',
+          'allowReversed', 'directionReading', 'positions', 'interpretation',
+          'extendedInterpretation', 'extendedSourceTitles', 'personalNotes',
+          'followUps', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && (!('deckType' in data) || (data.deckType is string && data.deckType in ['tarot', 'lenormand', 'playing_cards', 'oracle', 'sakura', 'custom']))
+        && (!('deckName' in data) || (data.deckName is string && data.deckName.size() <= 120))
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 1200
+        && data.spreadName is string && data.spreadName.size() >= 1 && data.spreadName.size() <= 120
+        && data.additionRule is string && data.additionRule.size() <= 1200
+        && data.shuffleMethod in ['three_piles', 'rectangle', 'arc']
+        && data.allowReversed is bool
+        && (!('directionReading' in data) || data.directionReading is bool)
+        && data.positions is list && data.positions.size() >= 1 && data.positions.size() <= 12
+        && data.positions[0] is map
+        && data.interpretation is string && data.interpretation.size() <= 20000
+        && (!('extendedInterpretation' in data) || (data.extendedInterpretation is string && data.extendedInterpretation.size() <= 20000))
+        && (!('extendedSourceTitles' in data) || (data.extendedSourceTitles is list && data.extendedSourceTitles.size() <= 20 && (data.extendedSourceTitles.size() == 0 || data.extendedSourceTitles[0] is string)))
+        && data.personalNotes is string && data.personalNotes.size() <= 5000
+        && data.followUps is list && data.followUps.size() <= 20
+        && (data.followUps.size() == 0 || data.followUps[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // SpreadTemplate validation blueprint
+    function isValidSpreadTemplate(data) {
+      return data.keys().hasAll(['uid', 'name', 'description', 'additionRule', 'positions', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'description', 'additionRule', 'positions', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 600
+        && data.additionRule is string && data.additionRule.size() <= 1200
+        && data.positions is list && data.positions.size() >= 1 && data.positions.size() <= 12
+        && data.positions[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // CustomDeck validation blueprint
+    function isValidCustomDeck(data) {
+      return data.keys().hasAll(['uid', 'name', 'description', 'rulesSummary', 'cards', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'description', 'rulesSummary', 'cards', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 600
+        && data.rulesSummary is string && data.rulesSummary.size() <= 1200
+        && data.cards is list && data.cards.size() >= 1 && data.cards.size() <= 150
+        && data.cards[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // CardSupplement validation blueprint
+    function isValidCardSupplement(data) {
+      return data.keys().hasAll(['uid', 'deckId', 'cardId', 'supplementalMeaning', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'deckId', 'cardId', 'supplementalMeaning', 'imageUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.deckId is string && data.deckId.size() >= 1 && data.deckId.size() <= 120
+        && data.cardId is string && data.cardId.size() >= 1 && data.cardId.size() <= 120
+        && data.supplementalMeaning is string && data.supplementalMeaning.size() <= 2000
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 25000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profile (PII isolated strictly to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'birthDate', 'age', 'bio', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Saved Spiritual Readings per user account
+    match /readings/{readingId} {
+      allow get: if isSignedIn()
+        && isValidId(readingId)
+        && existing().uid == request.auth.uid;
+      allow list: if isSignedIn()
+        && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(readingId)
+        && isValidReading(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(readingId)
+        && existing().uid == request.auth.uid
+        && isValidReading(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['interpretation', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['extendedInterpretation', 'extendedSourceTitles', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['personalNotes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['followUps', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['interpretation', 'extendedInterpretation', 'extendedSourceTitles', 'personalNotes', 'followUps', 'updatedAt'])
+        );
+      allow delete: if isSignedIn()
+        && isValidId(readingId)
+        && existing().uid == request.auth.uid;
+    }
+
+    // Saved Custom Spread Templates per user account
+    match /spreadTemplates/{templateId} {
+      allow get: if isSignedIn()
+        && isValidId(templateId)
+        && existing().uid == request.auth.uid;
+      allow list: if isSignedIn()
+        && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(templateId)
+        && isValidSpreadTemplate(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(templateId)
+        && existing().uid == request.auth.uid
+        && isValidSpreadTemplate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'additionRule', 'positions', 'updatedAt']);
+      allow delete: if isSignedIn()
+        && isValidId(templateId)
+        && existing().uid == request.auth.uid;
+    }
+
+    // User-imported Custom Spiritual Decks
+    match /customDecks/{deckId} {
+      allow get: if isSignedIn()
+        && isValidId(deckId)
+        && existing().uid == request.auth.uid;
+      allow list: if isSignedIn()
+        && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(deckId)
+        && isValidCustomDeck(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(deckId)
+        && existing().uid == request.auth.uid
+        && isValidCustomDeck(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'rulesSummary', 'cards', 'updatedAt']);
+      allow delete: if isSignedIn()
+        && isValidId(deckId)
+        && existing().uid == request.auth.uid;
+    }
+
+    // Optional User Guidebook Meanings per Card
+    match /cardSupplements/{supplementId} {
+      allow get: if isSignedIn()
+        && isValidId(supplementId)
+        && existing().uid == request.auth.uid;
+      allow list: if isSignedIn()
+        && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(supplementId)
+        && isValidCardSupplement(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(supplementId)
+        && existing().uid == request.auth.uid
+        && isValidCardSupplement(incoming())
+        && incoming().uid == existing().uid
+        && incoming().deckId == existing().deckId
+        && incoming().cardId == existing().cardId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['supplementalMeaning', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['supplementalMeaning', 'imageUrl', 'updatedAt'])
+        );
+      allow delete: if isSignedIn()
+        && isValidId(supplementId)
+        && existing().uid == request.auth.uid;
+    }
+
+    // KnowledgeDocument validation blueprint
+    function isValidKnowledgeDoc(data) {
+      return data.keys().hasAll(['uid', 'title', 'fileName', 'fileType', 'deckTags', 'summary', 'content', 'charCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'title', 'fileName', 'fileType', 'deckTags', 'summary', 'content', 'charCount', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180
+        && data.fileType is string && data.fileType.size() >= 1 && data.fileType.size() <= 24
+        && data.deckTags is list && data.deckTags.size() >= 1 && data.deckTags.size() <= 5
+        && data.deckTags.hasOnly(['tarot', 'lenormand', 'playing_cards', 'sakura', 'custom'])
+        && data.summary is string && data.summary.size() <= 400
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 40000
+        && data.charCount is int && data.charCount >= 0 && data.charCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // User Knowledge Library Documents tagged by Deck Type
+    match /knowledgeDocs/{docId} {
+      allow get: if isSignedIn()
+        && isValidId(docId)
+        && existing().uid == request.auth.uid;
+      allow list: if isSignedIn()
+        && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(docId)
+        && isValidKnowledgeDoc(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(docId)
+        && existing().uid == request.auth.uid
+        && isValidKnowledgeDoc(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'deckTags', 'summary', 'content', 'charCount', 'updatedAt']);
+      allow delete: if isSignedIn()
+        && isValidId(docId)
+        && existing().uid == request.auth.uid;
+    }
+  }
+}
